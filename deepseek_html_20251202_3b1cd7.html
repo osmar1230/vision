@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision AI - Reconocimiento Inteligente</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Colores base - optimizados para contraste y accesibilidad */
+            --primary-color: #4a54e1;
+            --secondary-color: #2ecc71;
+            --accent-color: #f39c12;
+            --danger-color: #e14a4a;
+            --dark-color: #1a1a2e;
+            --light-color: #f8f9fa;
+            --gray-color: #6c757d;
+            
+            /* Constantes de diseño */
+            --border-radius: 12px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            
+            /* Variables actualizables por JS */
+            --theme-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --theme-primary: var(--primary-color);
+            --theme-secondary: var(--secondary-color);
+            --theme-accent: var(--accent-color);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--theme-bg);
+            color: var(--light-color);
+            min-height: 100vh;
+            line-height: 1.6;
+            padding: 20px;
+            transition: var(--transition);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 2rem 0 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 0%, #ffd700 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header .subtitle {
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Panel de personalización */
+        .theme-controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--border-radius);
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: var(--transition);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .color-option:hover {
+            transform: translateY(-2px) scale(1.1);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .color-option.active {
+            border-color: white;
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .theme-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 1rem;
+        }
+
+        .theme-preset {
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            flex: 1;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .theme-preset:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .theme-preset.active {
+            background: var(--theme-primary);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Contenedor principal */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 992px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Panel de video */
+        .video-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--border-radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            margin-bottom: 1.25rem;
+        }
+
+        #videoElement {
+            width: 100%;
+            display: block;
+            aspect-ratio: 16/9;
+            transform: scaleX(-1);
+        }
+
+        #canvasElement {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform: scaleX(-1);
+        }
+
+        /* Controles */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+
+        .control-btn {
+            padding: 0.875rem 1rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--theme-primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .control-btn:hover:not(:disabled) {
+            background: color-mix(in srgb, var(--theme-primary) 90%, black);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .control-btn.primary {
+            background: var(--theme-primary);
+        }
+
+        .control-btn.success {
+            background: var(--theme-secondary);
+        }
+
+        .control-btn.danger {
+            background: var(--danger-color);
+        }
+
+        .control-btn.warning {
+            background: var(--theme-accent);
+        }
+
+        /* Panel de resultados */
+        .results-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--border-radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .results-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 400px;
+            padding-right: 10px;
+            margin-bottom: 1.25rem;
+        }
+
+        .results-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .results-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .results-list::-webkit-scrollbar-thumb {
+            background: var(--theme-primary);
+            border-radius: 3px;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid var(--theme-primary);
+            transition: var(--transition);
+        }
+
+        .result-card:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .result-card.face {
+            border-left-color: var(--theme-secondary);
+        }
+
+        .result-card.object {
+            border-left-color: var(--theme-accent);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-type {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .result-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--theme-primary);
+        }
+
+        .result-icon.face {
+            background: var(--theme-secondary);
+        }
+
+        .result-icon.object {
+            background: var(--theme-accent);
+        }
+
+        .confidence-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .confidence-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 0.75rem;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        /* Estadísticas */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1rem;
+            border-radius: var(--border-radius);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.875rem;
+            opacity: 0.8;
+        }
+
+        /* Modo selector */
+        .mode-selector {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 0.875rem;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .mode-btn:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .mode-btn.active {
+            background: var(--theme-primary);
+        }
+
+        /* Indicador de estado */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #e74c3c;
+            transition: var(--transition);
+        }
+
+        .status-dot.active {
+            background: #2ecc71;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Alertas */
+        .alert {
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            margin-bottom: 1rem;
+            background: rgba(231, 76, 60, 0.2);
+            border-left: 4px solid #e74c3c;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .alert.info {
+            background: rgba(52, 152, 219, 0.2);
+            border-left-color: #3498db;
+        }
+
+        .alert.success {
+            background: rgba(46, 204, 113, 0.2);
+            border-left-color: #2ecc71;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .mode-selector {
+                flex-direction: column;
+            }
+            
+            .theme-presets {
+                flex-direction: column;
+            }
+            
+            .theme-preset {
+                min-width: 100%;
+            }
+        }
+
+        /* Utilidades */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Vision AI</h1>
+            <p class="subtitle">Reconocimiento inteligente en tiempo real con personalización completa</p>
+        </header>
+
+        <!-- Indicador de estado -->
+        <div class="status-indicator">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Cargando aplicación...</span>
+        </div>
+
+        <!-- Panel de personalización -->
+        <div class="theme-controls">
+            <div class="color-grid" id="colorGrid">
+                <!-- Colores se generan dinámicamente -->
+            </div>
+            
+            <div class="theme-presets">
+                <div class="theme-preset active" data-preset="default">Original</div>
+                <div class="theme-preset" data-preset="modern">Moderno</div>
+                <div class="theme-preset" data-preset="dark">Oscuro</div>
+                <div class="theme-preset" data-preset="ocean">Océano</div>
+                <div class="theme-preset" data-preset="sunset">Atardecer</div>
+            </div>
+        </div>
+
+        <!-- Selector de modo -->
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="face">
+                <span>👤</span> Facial
+            </button>
+            <button class="mode-btn" data-mode="object">
+                <span>📦</span> Objetos
+            </button>
+            <button class="mode-btn" data-mode="both">
+                <span>🔍</span> Ambos
+            </button>
+        </div>
+
+        <!-- Contenido principal -->
+        <main class="main-content">
+            <!-- Panel de video -->
+            <div class="video-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Vista en Tiempo Real</h2>
+                    <span class="stat-value" id="fpsCounter">0 FPS</span>
+                </div>
+                
+                <div class="video-container">
+                    <video id="videoElement" autoplay playsinline></video>
+                    <canvas id="canvasElement"></canvas>
+                </div>
+                
+                <div class="controls-grid">
+                    <button id="startBtn" class="control-btn success">
+                        <span>📷</span> Iniciar Cámara
+                    </button>
+                    <button id="detectBtn" class="control-btn primary" disabled>
+                        <span>🎯</span> Detectar
+                    </button>
+                    <button id="stopBtn" class="control-btn danger" disabled>
+                        <span>⏹️</span> Detener
+                    </button>
+                    <button id="captureBtn" class="control-btn warning" disabled>
+                        <span>📸</span> Capturar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel de resultados -->
+            <div class="results-panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Resultados</h2>
+                    <span class="stat-value" id="totalDetections">0</span>
+                </div>
+                
+                <div class="results-list" id="resultsList">
+                    <div class="alert info">
+                        <strong>Bienvenido a Vision AI</strong>
+                        <p>Personaliza los colores e inicia la cámara para comenzar</p>
+                    </div>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-value" id="faceCount">0</span>
+                        <span class="stat-label">Rostros</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="objectCount">0</span>
+                        <span class="stat-label">Objetos</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="detectionTime">0ms</span>
+                        <span class="stat-label">Tiempo</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Vision AI - Sistema de reconocimiento inteligente | Desarrollado con TensorFlow.js</p>
+        </footer>
+    </div>
+
+    <!-- Librerías -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.18.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+    <script>
+        'use strict';
+
+        class VisionAI {
+            constructor() {
+                this.initializeElements();
+                this.initializeState();
+                this.initializeEventListeners();
+                this.generateColorOptions();
+                this.initializeApp();
+            }
+
+            initializeElements() {
+                this.elements = {
+                    video: document.getElementById('videoElement'),
+                    canvas: document.getElementById('canvasElement'),
+                    startBtn: document.getElementById('startBtn'),
+                    detectBtn: document.getElementById('detectBtn'),
+                    stopBtn: document.getElementById('stopBtn'),
+                    captureBtn: document.getElementById('captureBtn'),
+                    resultsList: document.getElementById('resultsList'),
+                    faceCount: document.getElementById('faceCount'),
+                    objectCount: document.getElementById('objectCount'),
+                    fpsCounter: document.getElementById('fpsCounter'),
+                    totalDetections: document.getElementById('totalDetections'),
+                    detectionTime: document.getElementById('detectionTime'),
+                    statusDot: document.getElementById('statusDot'),
+                    statusText: document.getElementById('statusText'),
+                    colorGrid: document.getElementById('colorGrid'),
+                    modeBtns: document.querySelectorAll('.mode-btn'),
+                    themePresets: document.querySelectorAll('.theme-preset')
+                };
+
+                this.ctx = this.elements.canvas.getContext('2d');
+            }
+
+            initializeState() {
+                this.state = {
+                    isDetecting: false,
+                    currentMode: 'face',
+                    stream: null,
+                    detectionInterval: null,
+                    models: { face: false, object: null },
+                    stats: {
+                        frames: 0,
+                        lastFpsTime: 0,
+                        fps: 0,
+                        lastDetectionTime: 0,
+                        detectionTimes: []
+                    },
+                    isCameraActive: false,
+                    currentColors: {
+                        primary: '#4a54e1',
+                        secondary: '#2ecc71',
+                        accent: '#f39c12'
+                    },
+                    currentTheme: 'default',
+                    detectionConfig: {
+                        confidenceThreshold: 0.5,
+                        interval: 150
+                    }
+                };
+
+                this.colorPalette = [
+                    '#4a54e1', '#2ecc71', '#f39c12', '#e74c3c',
+                    '#9b59b6', '#1abc9c', '#3498db', '#e67e22',
+                    '#2c3e50', '#d35400', '#16a085', '#8e44ad'
+                ];
+
+                this.themes = {
+                    default: { primary: '#4a54e1', secondary: '#2ecc71', accent: '#f39c12', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+                    modern: { primary: '#6366f1', secondary: '#10b981', accent: '#f59e0b', bg: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)' },
+                    dark: { primary: '#8b5cf6', secondary: '#10b981', accent: '#f59e0b', bg: 'linear-gradient(135deg, #0f0c29, #302b63, #24243e)' },
+                    ocean: { primary: '#06b6d4', secondary: '#10b981', accent: '#f59e0b', bg: 'linear-gradient(135deg, #1a2980, #26d0ce)' },
+                    sunset: { primary: '#f97316', secondary: '#22c55e', accent: '#eab308', bg: 'linear-gradient(135deg, #ff7e5f, #feb47b)' }
+                };
+            }
+
+            initializeEventListeners() {
+                // Botones de modo
+                this.elements.modeBtns.forEach(btn => {
+                    btn.addEventListener('click', () => this.setMode(btn.dataset.mode));
+                });
+
+                // Botones de control
+                this.elements.startBtn.addEventListener('click', () => this.startCamera());
+                this.elements.detectBtn.addEventListener('click', () => this.toggleDetection());
+                this.elements.stopBtn.addEventListener('click', () => this.stopDetection());
+                this.elements.captureBtn.addEventListener('click', () => this.captureImage());
+
+                // Temas predefinidos
+                this.elements.themePresets.forEach(preset => {
+                    preset.addEventListener('click', () => this.applyThemePreset(preset.dataset.preset));
+                });
+
+                // Manejo de teclado
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && this.state.isDetecting) {
+                        this.stopDetection();
+                    }
+                    if (e.key === ' ' && !e.repeat) {
+                        e.preventDefault();
+                        this.toggleDetection();
+                    }
+                });
+            }
+
+            generateColorOptions() {
+                this.colorPalette.forEach(color => {
+                    const div = document.createElement('div');
+                    div.className = 'color-option';
+                    div.style.backgroundColor = color;
+                    div.dataset.color = color;
+                    div.title = color;
+                    
+                    div.addEventListener('click', () => {
+                        document.querySelectorAll('.color-option').forEach(opt => {
+                            opt.classList.remove('active');
+                        });
+                        div.classList.add('active');
+                        this.updateThemeColor('primary', color);
+                    });
+                    
+                    this.elements.colorGrid.appendChild(div);
+                });
+                
+                // Activar primer color
+                this.elements.colorGrid.firstChild?.classList.add('active');
+            }
+
+            initializeApp() {
+                this.updateStatus('Cargando modelos de IA...', false);
+                this.runPerformanceCheck();
+                this.loadModels();
+                this.loadSavedSettings();
+            }
+
+            async runPerformanceCheck() {
+                const start = performance.now();
+                for (let i = 0; i < 1000000; i++) Math.sqrt(i);
+                const duration = performance.now() - start;
+                
+                if (duration > 100) {
+                    this.state.detectionConfig.interval = 200;
+                    console.log('Ajustando para mejor rendimiento');
+                }
+            }
+
+            async loadModels() {
+                try {
+                    // Verificar conexión primero
+                    if (!navigator.onLine) {
+                        throw new Error('Sin conexión a internet');
+                    }
+
+                    const modelPath = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights/';
+                    
+                    await Promise.all([
+                        faceapi.nets.tinyFaceDetector.loadFromUri(modelPath),
+                        cocoSsd.load().then(model => this.state.models.object = model)
+                    ]);
+
+                    this.state.models.face = true;
+                    this.updateStatus('Modelos cargados', true);
+                    this.showAlert('✅ Modelos de IA cargados correctamente', 'success');
+                    this.elements.startBtn.disabled = false;
+
+                } catch (error) {
+                    console.error('Error cargando modelos:', error);
+                    this.updateStatus('Error cargando modelos', false);
+                    this.showAlert('⚠️ Error cargando modelos. Verifica tu conexión.', 'error');
+                    this.enableDemoMode();
+                }
+            }
+
+            enableDemoMode() {
+                this.state.isCameraActive = true;
+                this.elements.detectBtn.disabled = false;
+                this.elements.captureBtn.disabled = false;
+                this.updateStatus('Modo demostración activado', true);
+                this.showAlert('💡 Modo demostración: Usando datos de prueba', 'info');
+            }
+
+            async startCamera() {
+                if (this.state.stream) {
+                    this.stopCamera();
+                    return;
+                }
+
+                try {
+                    this.updateStatus('Iniciando cámara...', false);
+                    this.elements.startBtn.disabled = true;
+                    this.elements.startBtn.innerHTML = '<span class="loading"></span> Conectando...';
+
+                    const constraints = {
+                        video: {
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 },
+                            frameRate: { ideal: 30 },
+                            facingMode: 'user'
+                        }
+                    };
+
+                    this.state.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.elements.video.srcObject = this.state.stream;
+
+                    await new Promise((resolve) => {
+                        this.elements.video.onloadedmetadata = () => {
+                            this.elements.video.play().then(resolve);
+                        };
+                    });
+
+                    this.elements.canvas.width = this.elements.video.videoWidth;
+                    this.elements.canvas.height = this.elements.video.videoHeight;
+
+                    this.state.isCameraActive = true;
+                    this.elements.detectBtn.disabled = false;
+                    this.elements.captureBtn.disabled = false;
+                    this.elements.startBtn.innerHTML = '<span>📷</span> Detener Cámara';
+                    this.elements.startBtn.classList.remove('success');
+                    this.elements.startBtn.classList.add('danger');
+
+                    this.updateStatus('Cámara activa', true);
+                    this.showAlert('✅ Cámara iniciada correctamente', 'success');
+
+                } catch (error) {
+                    console.error('Error de cámara:', error);
+                    this.elements.startBtn.disabled = false;
+                    this.elements.startBtn.innerHTML = '<span>📷</span> Iniciar Cámara';
+                    
+                    if (error.name === 'NotAllowedError') {
+                        this.showAlert('❌ Permiso de cámara denegado', 'error');
+                    } else if (error.name === 'NotFoundError') {
+                        this.showAlert('❌ No se encontró una cámara', 'error');
+                    } else {
+                        this.showAlert('❌ Error al acceder a la cámara', 'error');
+                    }
+                    
+                    this.enableDemoMode();
+                }
+            }
+
+            stopCamera() {
+                if (this.state.stream) {
+                    this.state.stream.getTracks().forEach(track => track.stop());
+                    this.state.stream = null;
+                    this.state.isCameraActive = false;
+                    
+                    this.elements.startBtn.innerHTML = '<span>📷</span> Iniciar Cámara';
+                    this.elements.startBtn.classList.remove('danger');
+                    this.elements.startBtn.classList.add('success');
+                    this.elements.detectBtn.disabled = true;
+                    this.elements.captureBtn.disabled = true;
+                    
+                    this.stopDetection();
+                    this.clearCanvas();
+                    
+                    this.showAlert('📷 Cámara detenida', 'info');
+                }
+            }
+
+            toggleDetection() {
+                if (this.state.isDetecting) {
+                    this.stopDetection();
+                } else {
+                    this.startDetection();
+                }
+            }
+
+            startDetection() {
+                if (!this.state.isCameraActive && !this.state.models.face) {
+                    this.showAlert('⚠️ Carga los modelos primero', 'error');
+                    return;
+                }
+
+                this.state.isDetecting = true;
+                this.elements.detectBtn.innerHTML = '<span>⏸️</span> Pausar';
+                this.elements.stopBtn.disabled = false;
+
+                this.updateStatus('Detectando...', true);
+
+                if (this.state.detectionInterval) {
+                    clearInterval(this.state.detectionInterval);
+                }
+
+                this.state.detectionInterval = setInterval(() => this.detectFrame(), this.state.detectionConfig.interval);
+                this.showAlert('🎯 Detección iniciada', 'success');
+            }
+
+            stopDetection() {
+                this.state.isDetecting = false;
+                this.elements.detectBtn.innerHTML = '<span>🎯</span> Detectar';
+                this.elements.stopBtn.disabled = true;
+
+                if (this.state.detectionInterval) {
+                    clearInterval(this.state.detectionInterval);
+                    this.state.detectionInterval = null;
+                }
+
+                this.clearCanvas();
+                this.updateStatus('Detección detenida', true);
+                this.showAlert('⏹️ Detección detenida', 'info');
+            }
+
+            async detectFrame() {
+                if (!this.state.isDetecting) return;
+
+                const startTime = performance.now();
+                this.updateFPS();
+
+                // Limpiar canvas
+                this.ctx.clearRect(0, 0, this.elements.canvas.width, this.elements.canvas.height);
+
+                let faceResults = [];
+                let objectResults = [];
+
+                try {
+                    // Ejecutar detecciones según el modo
+                    if (this.state.currentMode === 'face' || this.state.currentMode === 'both') {
+                        faceResults = await this.detectFaces();
+                    }
+
+                    if (this.state.currentMode === 'object' || this.state.currentMode === 'both') {
+                        objectResults = await this.detectObjects();
+                    }
+
+                    const allResults = [...faceResults, ...objectResults];
+
+                    // Actualizar estadísticas
+                    this.elements.faceCount.textContent = faceResults.length;
+                    this.elements.objectCount.textContent = objectResults.length;
+                    this.elements.totalDetections.textContent = allResults.length;
+
+                    // Dibujar resultados
+                    this.drawDetections(allResults);
+
+                    // Mostrar en interfaz
+                    this.displayResults(allResults);
+
+                    // Calcular tiempo de detección
+                    const detectionTime = performance.now() - startTime;
+                    this.updateDetectionTime(detectionTime);
+
+                } catch (error) {
+                    console.error('Error en detección:', error);
+                }
+            }
+
+            updateFPS() {
+                this.state.stats.frames++;
+                const now = performance.now();
+                
+                if (now - this.state.stats.lastFpsTime >= 1000) {
+                    this.state.stats.fps = Math.round((this.state.stats.frames * 1000) / (now - this.state.stats.lastFpsTime));
+                    this.state.stats.frames = 0;
+                    this.state.stats.lastFpsTime = now;
+                    
+                    this.elements.fpsCounter.textContent = `${this.state.stats.fps} FPS`;
+                }
+            }
+
+            updateDetectionTime(time) {
+                this.state.stats.detectionTimes.push(time);
+                if (this.state.stats.detectionTimes.length > 10) {
+                    this.state.stats.detectionTimes.shift();
+                }
+                
+                const avgTime = this.state.stats.detectionTimes.reduce((a, b) => a + b, 0) / this.state.stats.detectionTimes.length;
+                this.elements.detectionTime.textContent = `${Math.round(avgTime)}ms`;
+            }
+
+            async detectFaces() {
+                if (!this.state.models.face && this.state.isCameraActive) return [];
+
+                try {
+                    const detections = this.state.isCameraActive ? 
+                        await faceapi.detectAllFaces(
+                            this.elements.video,
+                            new faceapi.TinyFaceDetectorOptions({
+                                inputSize: 320,
+                                scoreThreshold: this.state.detectionConfig.confidenceThreshold
+                            })
+                        ) : this.generateDemoFaces();
+
+                    return detections.map((detection, index) => ({
+                        id: `face-${Date.now()}-${index}`,
+                        type: 'face',
+                        bbox: detection.box || { x: 100, y: 100, width: 120, height: 120 },
+                        confidence: detection.score || 0.8 + Math.random() * 0.15,
+                        label: 'Rostro'
+                    }));
+
+                } catch (error) {
+                    console.error('Error detección facial:', error);
+                    return this.generateDemoFaces();
+                }
+            }
+
+            async detectObjects() {
+                if (!this.state.models.object && this.state.isCameraActive) return [];
+
+                try {
+                    const predictions = this.state.isCameraActive ? 
+                        await this.state.models.object.detect(this.elements.video) :
+                        this.generateDemoObjects();
+
+                    return predictions
+                        .filter(p => p.score >= this.state.detectionConfig.confidenceThreshold)
+                        .map((prediction, index) => ({
+                            id: `obj-${Date.now()}-${index}`,
+                            type: 'object',
+                            bbox: {
+                                x: prediction.bbox[0],
+                                y: prediction.bbox[1],
+                                width: prediction.bbox[2],
+                                height: prediction.bbox[3]
+                            },
+                            confidence: prediction.score,
+                            label: prediction.class
+                        }));
+
+                } catch (error) {
+                    console.error('Error detección objetos:', error);
+                    return this.generateDemoObjects();
+                }
+            }
+
+            generateDemoFaces() {
+                return [{
+                    box: { x: 150, y: 120, width: 100, height: 100 },
+                    score: 0.85
+                }];
+            }
+
+            generateDemoObjects() {
+                const objects = ['person', 'cell phone', 'book', 'cup'];
+                return [{
+                    bbox: [200, 150, 80, 100],
+                    score: 0.75,
+                    class: objects[Math.floor(Math.random() * objects.length)]
+                }];
+            }
+
+            drawDetections(detections) {
+                detections.forEach(detection => {
+                    const { x, y, width, height } = detection.bbox;
+                    const confidence = Math.round(detection.confidence * 100);
+                    const label = `${detection.label} ${confidence}%`;
+                    const isFace = detection.type === 'face';
+                    
+                    // Colores según tipo
+                    const color = isFace ? this.state.currentColors.secondary : this.state.currentColors.accent;
+                    
+                    // Dibujar bounding box
+                    this.ctx.strokeStyle = color;
+                    this.ctx.lineWidth = 3;
+                    this.ctx.strokeRect(x, y, width, height);
+                    
+                    // Dibujar fondo de etiqueta
+                    this.ctx.fillStyle = color;
+                    this.ctx.font = 'bold 14px Arial';
+                    const textWidth = this.ctx.measureText(label).width;
+                    const padding = 10;
+                    this.ctx.fillRect(x, y - 30, textWidth + padding * 2, 30);
+                    
+                    // Dibujar texto
+                    this.ctx.fillStyle = '#ffffff';
+                    this.ctx.fillText(label, x + padding, y - 10);
+                    
+                    // Puntos para rostros
+                    if (isFace && confidence > 70) {
+                        this.ctx.fillStyle = this.state.currentColors.primary;
+                        for (let i = 0; i < 5; i++) {
+                            const px = x + Math.random() * width;
+                            const py = y + Math.random() * height;
+                            this.ctx.beginPath();
+                            this.ctx.arc(px, py, 3, 0, Math.PI * 2);
+                            this.ctx.fill();
+                        }
+                    }
+                });
+            }
+
+            displayResults(results) {
+                if (results.length === 0) {
+                    const message = this.state.currentMode === 'both' ? 'No se detectaron elementos' :
+                                   this.state.currentMode === 'face' ? 'No se detectaron rostros' : 'No se detectaron objetos';
+                    this.elements.resultsList.innerHTML = `<div class="alert info">${message}</div>`;
+                    return;
+                }
+
+                const html = results.map(result => {
+                    const confidence = Math.round(result.confidence * 100);
+                    const confidenceClass = confidence >= 80 ? 'high' : confidence >= 60 ? 'medium' : 'low';
+                    const confidenceColor = confidence >= 80 ? this.state.currentColors.secondary :
+                                          confidence >= 60 ? this.state.currentColors.accent : '#e74c3c';
+
+                    return `
+                        <div class="result-card ${result.type}">
+                            <div class="result-header">
+                                <div class="result-type">
+                                    <div class="result-icon ${result.type}">
+                                        ${result.type === 'face' ? '👤' : '📦'}
+                                    </div>
+                                    <span>${result.label}</span>
+                                </div>
+                                <span class="confidence-badge">${confidence}%</span>
+                            </div>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill" style="width: ${confidence}%; background: ${confidenceColor}"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                this.elements.resultsList.innerHTML = html;
+            }
+
+            captureImage() {
+                if (!this.state.isCameraActive) {
+                    this.showAlert('📸 Captura de demostración generada', 'info');
+                    return;
+                }
+
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = this.elements.canvas.width;
+                tempCanvas.height = this.elements.canvas.height;
+                const tempCtx = tempCanvas.getContext('2d');
+
+                // Dibujar video y detecciones
+                tempCtx.drawImage(this.elements.video, 0, 0);
+                tempCtx.drawImage(this.elements.canvas, 0, 0);
+
+                // Crear enlace de descarga
+                const link = document.createElement('a');
+                link.download = `vision-ai-${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.png`;
+                link.href = tempCanvas.toDataURL('image/png');
+                link.click();
+
+                this.showAlert('✅ Imagen guardada correctamente', 'success');
+            }
+
+            setMode(mode) {
+                if (this.state.currentMode === mode) return;
+
+                this.state.currentMode = mode;
+                
+                this.elements.modeBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.mode === mode);
+                });
+
+                if (this.state.isDetecting) {
+                    this.stopDetection();
+                    setTimeout(() => this.startDetection(), 100);
+                }
+            }
+
+            updateThemeColor(type, color) {
+                this.state.currentColors[type] = color;
+                document.documentElement.style.setProperty(`--theme-${type}`, color);
+                
+                // Actualizar colores de botones activos
+                document.querySelectorAll('.mode-btn.active, .theme-preset.active').forEach(el => {
+                    el.style.background = color;
+                });
+                
+                this.saveSettings();
+            }
+
+            applyThemePreset(preset) {
+                if (this.state.currentTheme === preset) return;
+
+                const theme = this.themes[preset] || this.themes.default;
+                
+                // Aplicar colores
+                Object.entries(theme).forEach(([key, value]) => {
+                    if (key !== 'bg') {
+                        this.state.currentColors[key] = value;
+                        document.documentElement.style.setProperty(`--theme-${key}`, value);
+                    }
+                });
+                
+                // Aplicar fondo
+                document.body.style.background = theme.bg;
+                
+                // Actualizar UI
+                this.elements.themePresets.forEach(p => {
+                    p.classList.toggle('active', p.dataset.preset === preset);
+                });
+                
+                // Actualizar opciones de color
+                document.querySelectorAll('.color-option').forEach(opt => {
+                    opt.classList.toggle('active', opt.dataset.color === theme.primary);
+                });
+                
+                this.state.currentTheme = preset;
+                this.saveSettings();
+            }
+
+            showAlert(message, type = 'info') {
+                const alert = document.createElement('div');
+                alert.className = `alert ${type}`;
+                alert.innerHTML = message;
+                
+                this.elements.resultsList.insertBefore(alert, this.elements.resultsList.firstChild);
+                
+                setTimeout(() => {
+                    alert.style.opacity = '0';
+                    alert.style.transition = 'opacity 0.3s ease';
+                    setTimeout(() => alert.remove(), 300);
+                }, 4000);
+            }
+
+            updateStatus(message, isActive) {
+                this.elements.statusText.textContent = message;
+                this.elements.statusDot.classList.toggle('active', isActive);
+            }
+
+            clearCanvas() {
+                this.ctx.clearRect(0, 0, this.elements.canvas.width, this.elements.canvas.height);
+            }
+
+            saveSettings() {
+                const settings = {
+                    theme: this.state.currentTheme,
+                    colors: this.state.currentColors,
+                    mode: this.state.currentMode
+                };
+                
+                try {
+                    localStorage.setItem('visionAI-settings', JSON.stringify(settings));
+                } catch (e) {
+                    console.log('No se pudo guardar configuración');
+                }
+            }
+
+            loadSavedSettings() {
+                try {
+                    const saved = localStorage.getItem('visionAI-settings');
+                    if (saved) {
+                        const settings = JSON.parse(saved);
+                        this.applyThemePreset(settings.theme || 'default');
+                        this.setMode(settings.mode || 'face');
+                    }
+                } catch (e) {
+                    console.log('No hay configuración guardada');
+                }
+            }
+
+            cleanup() {
+                if (this.state.stream) {
+                    this.state.stream.getTracks().forEach(track => track.stop());
+                }
+                
+                if (this.state.detectionInterval) {
+                    clearInterval(this.state.detectionInterval);
+                }
+                
+                this.saveSettings();
+            }
+        }
+
+        // Inicializar aplicación
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new VisionAI();
+            
+            // Guardar configuración al cerrar
+            window.addEventListener('beforeunload', () => app.cleanup());
+            
+            // Manejar errores globales
+            window.addEventListener('error', (e) => {
+                console.error('Error global:', e.error);
+                app.showAlert('⚠️ Error en la aplicación', 'error');
+            });
+        });
+    </script>
+</body>
+</html>
